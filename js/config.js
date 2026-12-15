@@ -32,5 +32,5 @@ export const calendarConfig = {
 
 // Avisos: clave pública de "Certificados push web" (Firebase → Configuración → Cloud Messaging).
 export const pushConfig = {
-  vapidKey: "",
+  vapidKey: "BDdvb4cw1Fl4-eMop6Aie-aP7oDi8BmZwIwOPsa0ozsMb15CqUvpQdhr8_ABn9KppcryHgtrRzXmMZHzkbfFbS8",
 };
