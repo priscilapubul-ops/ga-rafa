@@ -1,6 +1,6 @@
 // Service worker: guarda los archivos de la app para que abra rápido y sin conexión.
 // Al publicar una versión nueva, subí el número de VERSION.
-const VERSION = "garafa-v4";
+const VERSION = "garafa-v5";
 const FILES = [
   "./",
   "index.html",

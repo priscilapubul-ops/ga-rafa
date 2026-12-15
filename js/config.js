@@ -26,6 +26,6 @@ export const expenseCategories = ["Casa y servicios", "Supermercado", "Auto", "P
 // Ninguno de los dos es secreto: el calendario solo lo pueden ver las cuentas con las que está compartido.
 export const calendarConfig = {
   calendarId: "d02fd1300e2793946514828788e7fc05839f84f4f2978068629d288cfb6b25e2@group.calendar.google.com",
-  clientId: "",
+  clientId: "383401834251-tu3l5rekh4a83pep1co04amiedi93lp7.apps.googleusercontent.com",
   timeZone: "America/Argentina/Buenos_Aires",
 };
