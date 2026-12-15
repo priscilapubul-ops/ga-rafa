@@ -29,3 +29,8 @@ export const calendarConfig = {
   clientId: "383401834251-tu3l5rekh4a83pep1co04amiedi93lp7.apps.googleusercontent.com",
   timeZone: "America/Argentina/Buenos_Aires",
 };
+
+// Avisos: clave pública de "Certificados push web" (Firebase → Configuración → Cloud Messaging).
+export const pushConfig = {
+  vapidKey: "",
+};

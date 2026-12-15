@@ -171,3 +171,5 @@ legend { color: var(--muted); font-size: .9rem; padding: 0 4px; }
 .wide { width: 100%; margin: 18px 0 70px; }
 #pct { padding: 0; accent-color: var(--brand); }
 .cal-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+label.inline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; color: var(--muted); font-size: .9rem; }
+label.inline select { width: auto; }

@@ -29,12 +29,12 @@ function completion(task, user, note) {
 
 // ---------- Firebase ----------
 function firebaseStore() {
-  let auth, db, fs, au;
+  let app, auth, db, fs, au;
   const ready = (async () => {
     const appMod = await import(`${FB}/firebase-app.js`);
     au = await import(`${FB}/firebase-auth.js`);
     fs = await import(`${FB}/firebase-firestore.js`);
-    const app = appMod.initializeApp(firebaseConfig);
+    app = appMod.initializeApp(firebaseConfig);
     auth = au.getAuth(app);
     db = fs.initializeFirestore(app, {
       localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }),
@@ -175,6 +175,25 @@ function firebaseStore() {
     async saveDoc(path, data) {
       await ready;
       await fs.setDoc(fs.doc(db, ...path.split("/")), { ...data, updatedAt: Date.now() }, { merge: true });
+    },
+
+    // Avisos: pide permiso, registra este dispositivo y guarda su código en pushTokens.
+    async enablePush(vapidKey) {
+      await ready;
+      const ms = await import(`${FB}/firebase-messaging.js`);
+      if (!(await ms.isSupported())) throw new Error("unsupported");
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") throw new Error("denied");
+      const registration = await navigator.serviceWorker.ready;
+      const token = await ms.getToken(ms.getMessaging(app), { vapidKey, serviceWorkerRegistration: registration });
+      await fs.setDoc(fs.doc(db, "pushTokens", token), {
+        token,
+        email: user.email,
+        device: navigator.userAgent.slice(0, 120),
+        createdAt: Date.now(),
+      });
+      localStorage.setItem("garafa-push", "1");
+      return token;
     },
   };
 }

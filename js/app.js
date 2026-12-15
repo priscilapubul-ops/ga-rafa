@@ -1,5 +1,5 @@
 import { store, demoMode } from "./store.js";
-import { defaultCategories, demoMembers } from "./config.js";
+import { defaultCategories, demoMembers, pushConfig } from "./config.js";
 import { members, setMembers, memberName } from "./members.js";
 import { todayStr, friendly, daysBetween } from "./dates.js";
 import { describe } from "./recurrence.js";
@@ -187,6 +187,24 @@ function viewConfig() {
            </div>`
         : ""
     }
+    ${
+      !demoMode && pushConfig.vapidKey
+        ? `<div class="card">
+             <h2>Avisos</h2>
+             <p class="small">Un resumen por día con tus tareas de hoy, las sin asignar y las vencidas. Se activa en cada dispositivo.</p>
+             ${
+               localStorage.getItem("garafa-push") && window.Notification?.permission === "granted"
+                 ? `<p>✓ Avisos activados en este dispositivo</p>`
+                 : `<button class="btn" id="push-on">Activar avisos en este dispositivo</button>`
+             }
+             <label class="inline">Hora del resumen
+               <select id="digest-hour">${Array.from({ length: 17 }, (_, i) => i + 6)
+                 .map((h) => `<option value="${h}" ${h === (money.settings?.digestHour ?? 8) ? "selected" : ""}>${h}:00</option>`)
+                 .join("")}</select>
+             </label>
+           </div>`
+        : ""
+    }
     ${splitSettingsCard()}
     <div class="card">
       <h2>Integrantes</h2>
@@ -199,6 +217,27 @@ function viewConfig() {
   $view.querySelector("#cal-on")?.addEventListener("click", async () => {
     await syncPending(true);
     render();
+  });
+  $view.querySelector("#push-on")?.addEventListener("click", async (e) => {
+    e.currentTarget.disabled = true;
+    try {
+      await store.enablePush(pushConfig.vapidKey);
+      toast("¡Avisos activados!");
+    } catch (err) {
+      console.error(err);
+      toast(
+        err.message === "denied"
+          ? "Bloqueaste las notificaciones. Activalas desde la configuración del navegador."
+          : err.message === "unsupported"
+          ? "Este navegador no permite avisos. Probá desde la app instalada en Chrome."
+          : "No se pudieron activar los avisos."
+      );
+    }
+    render();
+  });
+  $view.querySelector("#digest-hour")?.addEventListener("change", async (e) => {
+    await store.saveDoc("settings/main", { digestHour: Number(e.target.value) });
+    toast(`El resumen va a llegar a las ${e.target.value}:00`);
   });
   $view.querySelector("#cal-off")?.addEventListener("click", () => {
     disconnect();
