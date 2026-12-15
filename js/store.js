@@ -7,7 +7,8 @@ import { todayStr } from "./dates.js";
 
 const FB = "https://www.gstatic.com/firebasejs/13.5.0";
 
-export const demoMode = !firebaseConfig.apiKey;
+// "?demo" en la dirección fuerza el modo demo (útil para probar sin tocar los datos reales).
+export const demoMode = !firebaseConfig.apiKey || new URLSearchParams(location.search).has("demo");
 
 export { memberName };
 

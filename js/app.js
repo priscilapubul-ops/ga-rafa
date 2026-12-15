@@ -4,6 +4,7 @@ import { members, setMembers, memberName } from "./members.js";
 import { todayStr, friendly, daysBetween } from "./dates.js";
 import { describe } from "./recurrence.js";
 import { esc, toast, openModal } from "./ui.js";
+import { calendarEnabled, isConnected, initCalendar, requestToken, syncTask, deleteEvent, disconnect } from "./calendar.js";
 import { viewGastos as renderGastos, data as money, splitSettingsCard, bindSplitSettings } from "./expenses.js";
 
 const $view = document.getElementById("view");
@@ -60,11 +61,37 @@ function bindTaskList(root) {
   );
 }
 
+// Pasa la tarea al calendario "Hogar" (si corresponde) y guarda el resultado en la tarea.
+async function syncCal(task, tokenPromise) {
+  if (demoMode) return;
+  try {
+    const r = await syncTask(task, memberName(task.assignee), tokenPromise);
+    if (r) await store.saveTask({ id: task.id, ...r });
+  } catch (err) {
+    console.error("Calendario", err);
+    await store.saveTask({ id: task.id, calPending: true }).catch(() => {});
+  }
+}
+
+async function syncPending(interactive) {
+  const tok = requestToken(interactive); // antes de cualquier await: abre el popup si hace falta
+  const pending = tasks.filter((t) => t.calPending);
+  try {
+    if (!(await tok)) return;
+  } catch {
+    return toast("No se pudo conectar con Google Calendar");
+  }
+  for (const t of pending) await syncCal(t, tok);
+  toast(pending.length ? "Calendario actualizado" : "Google Calendar conectado");
+}
+
 async function markDone(t, btn, note = "") {
+  const tok = requestToken();
   btn?.classList.add("checked");
   try {
     const patch = await store.completeTask(t, note);
     toast(patch.dueDate ? `¡Hecho! Próxima: ${friendly(patch.dueDate)}` : "¡Hecho!");
+    syncCal({ ...t, ...patch }, tok);
   } catch (err) {
     console.error(err);
     btn?.classList.remove("checked");
@@ -82,14 +109,22 @@ function viewHoy() {
   const section = (title, list, empty) => `
     <h2>${title} ${list.length ? `<span class="count">${list.length}</span>` : ""}</h2>
     ${list.length ? `<ul class="list">${list.map(taskCard).join("")}</ul>` : `<p class="empty">${empty}</p>`}`;
+  const pendingCal = !demoMode && calendarEnabled() ? tasks.filter((t) => t.calPending).length : 0;
   $view.innerHTML = `
     <p class="hello">Hola, ${esc(store.user.name)} 👋</p>
+    ${
+      pendingCal
+        ? `<div class="card warn cal-banner"><span>${pendingCal} tarea${pendingCal === 1 ? "" : "s"} sin pasar al calendario</span>
+           <button class="btn secondary" id="cal-sync">Sincronizar</button></div>`
+        : ""
+    }
     ${late.length ? section("Vencidas", late, "") : ""}
     ${section("Hoy", now, "Nada para hoy.")}
     ${section("Próximos 7 días", soon, "Nada en los próximos días.")}
     <button class="fab" id="add">+ Nueva tarea</button>`;
   bindTaskList($view);
   $view.querySelector("#add").addEventListener("click", () => editTask());
+  $view.querySelector("#cal-sync")?.addEventListener("click", () => syncPending(!isConnected()));
 }
 
 function viewTareas() {
@@ -139,6 +174,19 @@ function viewConfig() {
       <p>${esc(store.user.name)}<br><small>${esc(store.user.email)}</small></p>
       <button class="btn secondary" id="logout">Cerrar sesión</button>
     </div>
+    ${
+      !demoMode && calendarEnabled()
+        ? `<div class="card">
+             <h2>Google Calendar</h2>
+             <p class="small">Las tareas asignadas aparecen en el calendario compartido "Hogar". Cada uno conecta su cuenta una vez en cada dispositivo.</p>
+             ${
+               isConnected()
+                 ? `<p>✓ Conectado</p><button class="btn secondary" id="cal-off">Desconectar</button>`
+                 : `<button class="btn" id="cal-on">Conectar Google Calendar</button>`
+             }
+           </div>`
+        : ""
+    }
     ${splitSettingsCard()}
     <div class="card">
       <h2>Integrantes</h2>
@@ -148,6 +196,14 @@ function viewConfig() {
     ${demoMode ? `<div class="card warn"><h2>Modo demo</h2><p>Los datos se guardan solo en este navegador. Cuando se configure Firebase, se van a sincronizar entre los dos.</p></div>` : ""}
     <p class="version">Ga-Rafa · etapa 2</p>`;
   bindSplitSettings($view);
+  $view.querySelector("#cal-on")?.addEventListener("click", async () => {
+    await syncPending(true);
+    render();
+  });
+  $view.querySelector("#cal-off")?.addEventListener("click", () => {
+    disconnect();
+    render();
+  });
   $view.querySelector("#edit-members")?.addEventListener("click", () => viewSetup(true));
   $view.querySelector("#logout").addEventListener("click", () => store.signOut());
 }
@@ -256,6 +312,8 @@ async function showTask(t) {
       m.querySelector("#del").addEventListener("click", async (e) => {
         const b = e.currentTarget;
         if (b.dataset.sure) {
+          const tok = t.calEventId ? requestToken() : null;
+          if (tok) await deleteEvent(t.calEventId, tok).catch((err) => console.error(err));
           await store.deleteTask(t.id);
           m.close();
           toast("Tarea eliminada");
@@ -340,8 +398,10 @@ function editTask(t = null) {
           archived: false,
         };
         if (t) data.id = t.id;
+        const tok = requestToken();
         try {
-          await store.saveTask(data);
+          const id = await store.saveTask(data);
+          syncCal({ ...(t || {}), ...data, id }, tok);
           m.close();
           toast(t ? "Tarea actualizada" : "Tarea creada");
         } catch (err) {
@@ -373,6 +433,7 @@ store.onUser((user, error) => {
   unsubscribers = [];
   if (!user) return viewLogin(error);
   $who.textContent = user.name;
+  if (!demoMode) initCalendar(user.email).catch((e) => console.warn(e));
   const refresh = () => { if (!$modal.open) render(); };
   unsubscribers = [
     store.subscribeTasks((list) => { tasks = list; refresh(); }),

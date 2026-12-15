@@ -21,3 +21,11 @@ export const demoMembers = [
 export const defaultCategories = ["Hogar", "Auto", "Tareas básicas", "Perros", "Bebé"];
 
 export const expenseCategories = ["Casa y servicios", "Supermercado", "Auto", "Perros", "Bebé", "Salud", "Salidas", "Otros"];
+
+// Google Calendar: calendario compartido "Hogar" y el ID de cliente OAuth (Google Cloud → Credenciales).
+// Ninguno de los dos es secreto: el calendario solo lo pueden ver las cuentas con las que está compartido.
+export const calendarConfig = {
+  calendarId: "d02fd1300e2793946514828788e7fc05839f84f4f2978068629d288cfb6b25e2@group.calendar.google.com",
+  clientId: "",
+  timeZone: "America/Argentina/Buenos_Aires",
+};
