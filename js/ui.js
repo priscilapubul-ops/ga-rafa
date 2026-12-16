@@ -22,3 +22,11 @@ export function openModal(html, onReady) {
 $modal.addEventListener("click", (e) => {
   if (e.target === $modal) $modal.close(); // tocar afuera cierra
 });
+
+import { categoryIcons } from "./config.js";
+
+export const catIcon = (c) => categoryIcons[c] || "📌";
+// Categoría con su ícono, ya escapada para HTML.
+export const catLabel = (c) => `${catIcon(c)} ${esc(c)}`;
+// Opción de un <select> con ícono (el valor guardado sigue siendo el nombre).
+export const catOption = (c, selected) => `<option value="${esc(c)}" ${c === selected ? "selected" : ""}>${catLabel(c)}</option>`;

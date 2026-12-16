@@ -3,7 +3,8 @@ import { defaultCategories, demoMembers, pushConfig } from "./config.js";
 import { members, setMembers, memberName } from "./members.js";
 import { todayStr, friendly, daysBetween } from "./dates.js";
 import { describe } from "./recurrence.js";
-import { esc, toast, openModal } from "./ui.js";
+import { esc, toast, openModal, catIcon, catLabel, catOption } from "./ui.js";
+import { parseTasks, promptForClaude } from "./importer.js";
 import { calendarEnabled, isConnected, initCalendar, requestToken, syncTask, deleteEvent, disconnect } from "./calendar.js";
 import { viewGastos as renderGastos, data as money, splitSettingsCard, bindSplitSettings } from "./expenses.js";
 
@@ -34,6 +35,7 @@ function taskCard(t) {
   return `
     <li class="card task" data-id="${esc(t.id)}">
       ${t.archived ? "" : `<button class="check" data-done="${esc(t.id)}" aria-label="Marcar como hecha"></button>`}
+      <span class="cat-ico" aria-hidden="true">${catIcon(t.category)}</span>
       <div class="task-main" data-open="${esc(t.id)}">
         <div class="task-title">${esc(t.title)}</div>
         <div class="task-meta">
@@ -144,11 +146,13 @@ function viewTareas() {
       ${chip("showDone", "Terminadas")}
       <select id="cat" aria-label="Categoría">
         <option value="">Todas las categorías</option>
-        ${defaultCategories.map((c) => `<option ${c === filters.category ? "selected" : ""}>${esc(c)}</option>`).join("")}
+        ${defaultCategories.map((c) => catOption(c, filters.category)).join("")}
       </select>
     </div>
     ${list.length ? `<ul class="list">${list.map(taskCard).join("")}</ul>` : `<p class="empty">No hay tareas con estos filtros.</p>`}
+    <button class="btn secondary wide" id="import">Importar varias tareas</button>
     <button class="fab" id="add">+ Nueva tarea</button>`;
+  $view.querySelector("#import").addEventListener("click", () => importTasks());
   $view.querySelectorAll("[data-filter]").forEach((b) =>
     b.addEventListener("click", () => {
       filters[b.dataset.filter] = !filters[b.dataset.filter];
@@ -322,7 +326,7 @@ async function showTask(t) {
       <h2>${esc(t.title)}</h2>
       ${t.notes ? `<p class="notes">${esc(t.notes)}</p>` : ""}
       <dl class="facts">
-        <dt>Categoría</dt><dd>${esc(t.category)}</dd>
+        <dt>Categoría</dt><dd>${catLabel(t.category)}</dd>
         <dt>Responsable</dt><dd>${esc(t.assignee ? memberName(t.assignee) : "Sin asignar")}</dd>
         <dt>Repetición</dt><dd>${esc(describe(t))}</dd>
         ${t.archived ? "" : `<dt>Próxima</dt><dd>${esc(t.dueDate ? friendly(t.dueDate) : "Sin fecha")}${t.time ? " " + esc(t.time) : ""}</dd>`}
@@ -384,7 +388,7 @@ function editTask(t = null) {
       <label>Título<input name="title" required maxlength="80" value="${v(t?.title)}" placeholder="Ej.: Antipulgas perros"></label>
       <div class="two">
         <label>Categoría<select name="category">
-          ${defaultCategories.map((c) => `<option ${c === (t?.category || defaultCategories[0]) ? "selected" : ""}>${esc(c)}</option>`).join("")}
+          ${defaultCategories.map((c) => catOption(c, t?.category || defaultCategories[0])).join("")}
         </select></label>
         <label>Responsable<select name="assignee">
           <option value="">Sin asignar</option>
@@ -447,6 +451,84 @@ function editTask(t = null) {
           console.error(err);
           toast("No se pudo guardar. Probá de nuevo.");
         }
+      });
+    }
+  );
+}
+
+// ---------- importar varias tareas ----------
+function importTasks(text = "") {
+  openModal(
+    `<div class="sheet">
+      <h2>Importar tareas</h2>
+      <p class="small">Pegá una tabla con las columnas <strong>Título | Categoría | Responsable | Repetición | Fecha | Notas</strong>.
+        La forma más fácil: copiá las instrucciones, pegáselas a Claude con tu lista de tareas y pegá acá la tabla que te devuelva.</p>
+      <button class="btn secondary" id="copy-prompt" type="button">Copiar instrucciones para Claude</button>
+      <textarea id="import-text" rows="9" placeholder="| Cambiar aceite | Auto | Eze | una vez | 20/12/2026 | |">${esc(text)}</textarea>
+      <div class="row">
+        <button class="btn" id="review" type="button">Revisar</button>
+        <button class="btn secondary" data-close type="button">Cancelar</button>
+      </div>
+    </div>`,
+    (m) => {
+      m.querySelector("#copy-prompt").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(promptForClaude(defaultCategories, members));
+          toast("Copiado. Pegalo en Claude y agregá tus tareas al final.");
+        } catch {
+          toast("No se pudo copiar");
+        }
+      };
+      m.querySelector("#review").onclick = () => reviewImport(m.querySelector("#import-text").value);
+    }
+  );
+}
+
+function reviewImport(text) {
+  const rows = parseTasks(text, { categories: defaultCategories, members, today: todayStr() });
+  const ok = rows.filter((r) => r.task);
+  openModal(
+    `<div class="sheet">
+      <h2>Revisar ${rows.length} tarea${rows.length === 1 ? "" : "s"}</h2>
+      ${rows.length ? "" : `<p class="empty">No encontré tareas en el texto.</p>`}
+      <ul class="list import-list">${rows
+        .map(
+          (r) => `<li class="card ${r.task ? "" : "bad"}">
+            ${
+              r.task
+                ? `<div class="task-title">${esc(r.task.title)}</div>
+                   <div class="task-meta">${catLabel(r.task.category)} · ${esc(r.task.assignee ? memberName(r.task.assignee) : "Sin asignar")} · ${esc(describe(r.task))} · ${esc(friendly(r.task.dueDate))}</div>`
+                : `<div class="task-title">Línea ${r.line}</div>`
+            }
+            ${r.errors.map((e) => `<div class="msg err">✗ ${esc(e)}</div>`).join("")}
+            ${r.warnings.map((w) => `<div class="msg warn">! ${esc(w)}</div>`).join("")}
+          </li>`
+        )
+        .join("")}</ul>
+      ${ok.length < rows.length ? `<p class="small">Las líneas con ✗ no se van a importar. Podés volver y corregirlas.</p>` : ""}
+      <div class="row">
+        ${ok.length ? `<button class="btn" id="do-import">Importar ${ok.length} tarea${ok.length === 1 ? "" : "s"}</button>` : ""}
+        <button class="btn secondary" id="back">Volver</button>
+      </div>
+    </div>`,
+    (m) => {
+      m.querySelector("#back").onclick = () => importTasks(text);
+      m.querySelector("#do-import")?.addEventListener("click", async (e) => {
+        const tok = requestToken(); // antes de cualquier await
+        e.currentTarget.disabled = true;
+        e.currentTarget.textContent = "Importando…";
+        let n = 0;
+        for (const r of ok) {
+          try {
+            const id = await store.saveTask(r.task);
+            syncCal({ ...r.task, id }, tok);
+            n++;
+          } catch (err) {
+            console.error(err);
+          }
+        }
+        m.close();
+        toast(n === ok.length ? `¡${n} tareas importadas!` : `Se importaron ${n} de ${ok.length}. Probá de nuevo con las que faltan.`);
       });
     }
   );

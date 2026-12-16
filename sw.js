@@ -1,6 +1,6 @@
 // Service worker: guarda los archivos de la app para que abra rápido y sin conexión.
 // Al publicar una versión nueva, subí el número de VERSION.
-const VERSION = "garafa-v8";
+const VERSION = "garafa-v10";
 const FILES = [
   "./",
   "index.html",
@@ -15,6 +15,7 @@ const FILES = [
   "js/members.js",
   "js/calendar.js",
   "js/digest.js",
+  "js/importer.js",
   "js/money.js",
   "js/expenses.js",
   "icons/icon-192.png",

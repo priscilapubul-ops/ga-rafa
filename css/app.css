@@ -173,3 +173,11 @@ legend { color: var(--muted); font-size: .9rem; padding: 0 4px; }
 .cal-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
 label.inline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; color: var(--muted); font-size: .9rem; }
 label.inline select { width: auto; }
+.import-list .card { padding: 8px 12px; margin: 6px 0; }
+.import-list .bad { border-color: var(--late); }
+.msg { font-size: .85rem; margin-top: 2px; }
+.msg.err { color: var(--late); }
+.msg.warn { color: var(--today); }
+dialog .wide, .sheet .wide { margin: 0; }
+.cat-ico { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--brand-soft); display: grid; place-items: center; font-size: 1.15rem; }
+.bar-row { grid-template-columns: 10em 1fr auto; }

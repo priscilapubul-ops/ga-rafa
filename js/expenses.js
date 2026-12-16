@@ -4,7 +4,7 @@ import { expenseCategories } from "./config.js";
 import { members, emails, memberName } from "./members.js";
 import { todayStr, friendly } from "./dates.js";
 import { computeShares, balances, whoOwes, monthSummary, pendingRecurring, percentages, money } from "./money.js";
-import { esc, toast, openModal } from "./ui.js";
+import { esc, toast, openModal, catIcon, catLabel, catOption } from "./ui.js";
 
 const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
@@ -27,7 +27,7 @@ function memberOptions(selected) {
 }
 
 function categoryOptions(selected) {
-  return expenseCategories.map((c) => `<option ${c === selected ? "selected" : ""}>${esc(c)}</option>`).join("");
+  return expenseCategories.map((c) => catOption(c, selected)).join("");
 }
 
 // Nombre en segunda persona cuando es quien está usando la app.
@@ -67,7 +67,7 @@ export function viewGastos($view, rerender) {
            <ul class="list">${pending
              .map(
                (r) => `<li class="card pending" data-rec="${esc(r.id)}">
-                 <div class="pending-title">${esc(r.desc)} <small>· ${esc(r.category)}</small></div>
+                 <div class="pending-title">${esc(r.desc)} <small>· ${catLabel(r.category)}</small></div>
                  <div class="pending-row">
                    <input type="number" inputmode="decimal" min="0" step="0.01" value="${esc(r.lastAmount ?? "")}" aria-label="Monto de ${esc(r.desc)}">
                    <select aria-label="Quién pagó">${memberOptions(r.paidBy || store.user.email)}</select>
@@ -85,7 +85,7 @@ export function viewGastos($view, rerender) {
       ${Object.entries(sum.byCategory)
         .sort((a, b) => b[1] - a[1])
         .map(
-          ([c, v]) => `<div class="bar-row"><span>${esc(c)}</span><span class="bar"><i style="width:${(v / maxCat) * 100}%"></i></span><span>${money(v)}</span></div>`
+          ([c, v]) => `<div class="bar-row"><span>${catLabel(c)}</span><span class="bar"><i style="width:${(v / maxCat) * 100}%"></i></span><span>${money(v)}</span></div>`
         )
         .join("")}
       ${
@@ -104,7 +104,7 @@ export function viewGastos($view, rerender) {
             .map((x) =>
               x.kind === "payment"
                 ? `<li class="card move payment" data-exp="${esc(x.id)}"><div class="move-main"><div class="task-title">Pago de ${esc(memberName(x.paidBy))} a ${esc(memberName(x.paidTo))}</div><div class="task-meta">${esc(friendly(x.date))}</div></div><span class="amount">${money(x.amount)}</span></li>`
-                : `<li class="card move" data-exp="${esc(x.id)}"><div class="move-main"><div class="task-title">${esc(x.desc)}${x.recurringId ? " ↻" : ""}</div><div class="task-meta">${esc(x.category)} · pagó ${esc(you(x.paidBy))} · ${esc(friendly(x.date))}</div></div><span class="amount">${money(x.amount)}</span></li>`
+                : `<li class="card move" data-exp="${esc(x.id)}"><span class="cat-ico" aria-hidden="true">${catIcon(x.category)}</span><div class="move-main"><div class="task-title">${esc(x.desc)}${x.recurringId ? " ↻" : ""}</div><div class="task-meta">${esc(x.category)} · pagó ${esc(you(x.paidBy))} · ${esc(friendly(x.date))}</div></div><span class="amount">${money(x.amount)}</span></li>`
             )
             .join("")}</ul>`
         : `<p class="empty">No hay movimientos en ${monthLabel(month).toLowerCase()}.</p>`
@@ -325,7 +325,7 @@ function listRecurring() {
               .map(
                 (r) => `<li class="card move ${r.active === false ? "off" : ""}" data-r="${esc(r.id)}">
                   <div class="move-main"><div class="task-title">${esc(r.desc)}${r.active === false ? " (pausado)" : ""}</div>
-                  <div class="task-meta">${esc(r.category)} · suele pagar ${esc(memberName(r.paidBy))}</div></div>
+                  <div class="task-meta">${catLabel(r.category)} · suele pagar ${esc(memberName(r.paidBy))}</div></div>
                   <span class="amount">${money(r.lastAmount)}</span></li>`
               )
               .join("")}</ul>`

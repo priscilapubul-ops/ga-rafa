@@ -34,3 +34,17 @@ export const calendarConfig = {
 export const pushConfig = {
   vapidKey: "BDdvb4cw1Fl4-eMop6Aie-aP7oDi8BmZwIwOPsa0ozsMb15CqUvpQdhr8_ABn9KppcryHgtrRzXmMZHzkbfFbS8",
 };
+
+// Ícono de cada categoría (tareas y gastos). Se puede cambiar por cualquier emoji.
+export const categoryIcons = {
+  Hogar: "🏠",
+  Auto: "🚗",
+  "Tareas básicas": "🧹",
+  Perros: "🐶",
+  Bebé: "👶",
+  "Casa y servicios": "💡",
+  Supermercado: "🛒",
+  Salud: "🩺",
+  Salidas: "🍽️",
+  Otros: "📦",
+};
