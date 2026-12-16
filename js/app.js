@@ -6,6 +6,8 @@ import { describe } from "./recurrence.js";
 import { esc, toast, openModal, catIcon, catLabel, catOption } from "./ui.js";
 import { parseTasks, promptForClaude } from "./importer.js";
 import { viewCompras, shopping } from "./shopping.js";
+import { weekStart, splitByMember, streak } from "./stats.js";
+import { addUnits } from "./dates.js";
 import { calendarEnabled, isConnected, initCalendar, requestToken, syncTask, deleteEvent, disconnect } from "./calendar.js";
 import { viewGastos as renderGastos, data as money, splitSettingsCard, bindSplitSettings } from "./expenses.js";
 
@@ -15,6 +17,7 @@ const $tabbar = document.getElementById("tabbar");
 const $who = document.getElementById("who");
 
 let tasks = [];
+let activity = [];
 let unsubscribers = [];
 const filters = { mine: false, overdue: false, category: "", showDone: false };
 
@@ -145,10 +148,39 @@ function viewHoy() {
     ${late.length ? section("Vencidas", late, "") : ""}
     ${section("Hoy", now, "Nada para hoy.", "☕")}
     ${section("Próximos 7 días", soon, "Nada en los próximos días.", "🌤️")}
+    ${weekCard(today)}
+    <div class="spacer"></div>
     <button class="fab" id="add">+ Nueva tarea</button>`;
   bindTaskList($view);
   $view.querySelector("#add").addEventListener("click", () => editTask());
   $view.querySelector("#cal-sync")?.addEventListener("click", () => syncPending(!isConnected()));
+}
+
+// Reparto de la semana y rachas de cada uno.
+function weekCard(today) {
+  if (members.length < 2) return "";
+  const emails = members.map((m) => m.email);
+  const from = weekStart(today);
+  const week = splitByMember(activity, emails, from, addUnits(from, 6, "day"));
+  const lastFrom = addUnits(from, -7, "day");
+  const last = splitByMember(activity, emails, lastFrom, addUnits(lastFrom, 6, "day"));
+  const streaks = members.map((m) => ({ name: m.name, n: streak(activity, m.email, today) })).filter((x) => x.n >= 2);
+  return `
+    <h2>Reparto de la semana</h2>
+    <div class="card week">
+      ${
+        week.total
+          ? `<div class="split-bar">${members
+              .map((m, i) => (week.counts[m.email] ? `<span class="p${i}" style="flex:${week.counts[m.email]}"></span>` : ""))
+              .join("")}</div>
+             <div class="split-legend">${members
+               .map((m, i) => `<span><i class="p${i}"></i>${esc(m.name)} <strong>${week.counts[m.email]}</strong> (${Math.round((week.counts[m.email] / week.total) * 100)}%)</span>`)
+               .join("")}</div>`
+          : `<p class="small">Todavía no hay tareas hechas esta semana. ¡A arrancar! 💪</p>`
+      }
+      ${streaks.length ? `<div class="streaks">${streaks.map((x) => `<span class="streak">🔥 ${esc(x.name)}: ${x.n} días seguidos</span>`).join("")}</div>` : ""}
+      ${last.total ? `<p class="small">La semana pasada: ${members.map((m) => `${esc(m.name)} ${last.counts[m.email]}`).join(" · ")}</p>` : ""}
+    </div>`;
 }
 
 function viewTareas() {
@@ -583,6 +615,7 @@ store.onUser((user, error) => {
     store.subscribe("expenses", (list) => { money.expenses = list; refresh(); }),
     store.subscribe("recurring", (list) => { money.recurring = list; refresh(); }),
     store.subscribe("shopping", (list) => { shopping.items = list; refresh(); }),
+    store.subscribe("activity", (list) => { activity = list; refresh(); }),
     store.subscribeDoc("settings/main", (doc) => { money.settings = doc; refresh(); }),
     store.subscribeDoc("settings/members", (doc) => {
       if (demoMode || !doc?.list) return;

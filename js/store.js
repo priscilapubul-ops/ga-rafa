@@ -24,7 +24,9 @@ function completion(task, user, note) {
     at: Date.now(),
   };
   const patch = next ? { dueDate: next } : { archived: true };
-  return { entry, patch: { ...patch, lastDoneDate: doneDate, lastDoneBy: user.email } };
+  // Registro general de lo hecho (para el reparto semanal y las rachas).
+  const activity = { taskId: task.id, title: task.title, category: task.category || null, doneBy: user.email, doneDate, at: entry.at };
+  return { entry, activity, patch: { ...patch, lastDoneDate: doneDate, lastDoneBy: user.email } };
 }
 
 // ---------- Firebase ----------
@@ -117,9 +119,10 @@ function firebaseStore() {
 
     async completeTask(task, note) {
       await ready;
-      const { entry, patch } = completion(task, user, note);
+      const { entry, activity, patch } = completion(task, user, note);
       const batch = fs.writeBatch(db);
       batch.set(fs.doc(fs.collection(db, "tasks", task.id, "history")), entry);
+      batch.set(fs.doc(fs.collection(db, "activity")), activity);
       batch.update(fs.doc(db, "tasks", task.id), patch);
       await batch.commit();
       return patch;
@@ -273,8 +276,9 @@ function demoStore() {
 
     async completeTask(task, note) {
       const data = load();
-      const { entry, patch } = completion(task, user, note);
+      const { entry, activity, patch } = completion(task, user, note);
       (data.history[task.id] ||= []).push({ id: crypto.randomUUID(), ...entry });
+      (data.activity ||= {})[crypto.randomUUID()] = activity;
       Object.assign(data.tasks[task.id], patch);
       save(data);
       return patch;
