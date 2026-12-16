@@ -104,7 +104,7 @@ export function viewGastos($view, rerender) {
             .map((x) =>
               x.kind === "payment"
                 ? `<li class="card move payment" data-exp="${esc(x.id)}"><div class="move-main"><div class="task-title">Pago de ${esc(memberName(x.paidBy))} a ${esc(memberName(x.paidTo))}</div><div class="task-meta">${esc(friendly(x.date))}</div></div><span class="amount">${money(x.amount)}</span></li>`
-                : `<li class="card move" data-exp="${esc(x.id)}"><span class="cat-ico" aria-hidden="true">${catIcon(x.category)}</span><div class="move-main"><div class="task-title">${esc(x.desc)}${x.recurringId ? " ↻" : ""}</div><div class="task-meta">${esc(x.category)} · pagó ${esc(you(x.paidBy))} · ${esc(friendly(x.date))}</div></div><span class="amount">${money(x.amount)}</span></li>`
+                : `<li class="card move" data-exp="${esc(x.id)}"><span class="cat-ico" data-cat="${esc(x.category)}" aria-hidden="true">${catIcon(x.category)}</span><div class="move-main"><div class="task-title">${esc(x.desc)}${x.recurringId ? " ↻" : ""}</div><div class="task-meta">${esc(x.category)} · pagó ${esc(you(x.paidBy))} · ${esc(friendly(x.date))}</div></div><span class="amount">${money(x.amount)}</span></li>`
             )
             .join("")}</ul>`
         : `<p class="empty">No hay movimientos en ${monthLabel(month).toLowerCase()}.</p>`

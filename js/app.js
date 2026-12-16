@@ -35,7 +35,7 @@ function taskCard(t) {
   return `
     <li class="card task" data-id="${esc(t.id)}">
       ${t.archived ? "" : `<button class="check" data-done="${esc(t.id)}" aria-label="Marcar como hecha"></button>`}
-      <span class="cat-ico" aria-hidden="true">${catIcon(t.category)}</span>
+      <span class="cat-ico" data-cat="${esc(t.category)}" aria-hidden="true">${catIcon(t.category)}</span>
       <div class="task-main" data-open="${esc(t.id)}">
         <div class="task-title">${esc(t.title)}</div>
         <div class="task-meta">
@@ -108,12 +108,33 @@ function viewHoy() {
   const late = open.filter((t) => t.dueDate < today).sort(byDue);
   const now = open.filter((t) => t.dueDate === today).sort(byDue);
   const soon = open.filter((t) => t.dueDate > today && daysBetween(today, t.dueDate) <= 7).sort(byDue);
-  const section = (title, list, empty) => `
+  const section = (title, list, empty, emoji) => `
     <h2>${title} ${list.length ? `<span class="count">${list.length}</span>` : ""}</h2>
-    ${list.length ? `<ul class="list">${list.map(taskCard).join("")}</ul>` : `<p class="empty">${empty}</p>`}`;
+    ${list.length ? `<ul class="list">${list.map(taskCard).join("")}</ul>` : `<p class="empty" data-emoji="${emoji}">${empty}</p>`}`;
+  const doneToday = tasks.filter((t) => t.lastDoneDate === today).length;
+  const total = doneToday + now.length;
+  const pct = total ? doneToday / total : 1;
+  const C = 2 * Math.PI * 26;
+  const DAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  const d = new Date();
+  const progress = `
+    <div class="card progress">
+      <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="track" cx="32" cy="32" r="26"/>
+        <circle class="fill" cx="32" cy="32" r="26" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/>
+        <text x="32" y="37" text-anchor="middle">${Math.round(pct * 100)}%</text>
+      </svg>
+      <div>
+        <div class="progress-title">${total ? (now.length ? `Hiciste ${doneToday} de ${total} tareas de hoy` : "¡Terminaste todo lo de hoy! 🎉") : "Hoy no hay nada programado 🌿"}</div>
+        <div class="progress-sub">${late.length ? (late.length === 1 ? "Queda 1 vencida de días anteriores" : `Quedan ${late.length} vencidas de días anteriores`) : "Nada atrasado, ¡bien ahí!"}</div>
+      </div>
+    </div>`;
   const pendingCal = !demoMode && calendarEnabled() ? tasks.filter((t) => t.calPending).length : 0;
   $view.innerHTML = `
     <p class="hello">Hola, ${esc(store.user.name)} 👋</p>
+    <p class="hello-sub">Hoy es ${DAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}</p>
+    ${progress}
     ${
       pendingCal
         ? `<div class="card warn cal-banner"><span>${pendingCal} tarea${pendingCal === 1 ? "" : "s"} sin pasar al calendario</span>
@@ -121,8 +142,8 @@ function viewHoy() {
         : ""
     }
     ${late.length ? section("Vencidas", late, "") : ""}
-    ${section("Hoy", now, "Nada para hoy.")}
-    ${section("Próximos 7 días", soon, "Nada en los próximos días.")}
+    ${section("Hoy", now, "Nada para hoy.", "☕")}
+    ${section("Próximos 7 días", soon, "Nada en los próximos días.", "🌤️")}
     <button class="fab" id="add">+ Nueva tarea</button>`;
   bindTaskList($view);
   $view.querySelector("#add").addEventListener("click", () => editTask());
@@ -149,7 +170,7 @@ function viewTareas() {
         ${defaultCategories.map((c) => catOption(c, filters.category)).join("")}
       </select>
     </div>
-    ${list.length ? `<ul class="list">${list.map(taskCard).join("")}</ul>` : `<p class="empty">No hay tareas con estos filtros.</p>`}
+    ${list.length ? `<ul class="list">${list.map(taskCard).join("")}</ul>` : `<p class="empty" data-emoji="🔍">No hay tareas con estos filtros.</p>`}
     <button class="btn secondary wide" id="import">Importar varias tareas</button>
     <button class="fab" id="add">+ Nueva tarea</button>`;
   $view.querySelector("#import").addEventListener("click", () => importTasks());

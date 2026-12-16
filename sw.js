@@ -1,6 +1,6 @@
 // Service worker: guarda los archivos de la app para que abra rápido y sin conexión.
 // Al publicar una versión nueva, subí el número de VERSION.
-const VERSION = "garafa-v10";
+const VERSION = "garafa-v11";
 const FILES = [
   "./",
   "index.html",
@@ -20,6 +20,9 @@ const FILES = [
   "js/expenses.js",
   "icons/icon-192.png",
   "icons/icon-512.png",
+  "fonts/nunito-latin-400-normal.woff2",
+  "fonts/nunito-latin-700-normal.woff2",
+  "fonts/nunito-latin-800-normal.woff2",
 ];
 
 self.addEventListener("install", (e) => {
