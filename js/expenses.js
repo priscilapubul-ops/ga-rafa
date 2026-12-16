@@ -5,6 +5,7 @@ import { members, emails, memberName } from "./members.js";
 import { todayStr, friendly } from "./dates.js";
 import { computeShares, balances, whoOwes, monthSummary, pendingRecurring, percentages, money, compareMonths } from "./money.js";
 import { esc, toast, openModal, catIcon, catLabel, catOption } from "./ui.js";
+import { receiptField, removeReceipts, showReceipt } from "./receipts.js";
 
 const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
@@ -118,8 +119,8 @@ export function viewGastos($view, rerender) {
         ? `<ul class="list">${moves
             .map((x) =>
               x.kind === "payment"
-                ? `<li class="card move payment" data-exp="${esc(x.id)}"><div class="move-main"><div class="task-title">Pago de ${esc(memberName(x.paidBy))} a ${esc(memberName(x.paidTo))}</div><div class="task-meta">${esc(friendly(x.date))}</div></div><span class="amount">${money(x.amount)}</span></li>`
-                : `<li class="card move" data-exp="${esc(x.id)}"><span class="cat-ico" data-cat="${esc(x.category)}" aria-hidden="true">${catIcon(x.category)}</span><div class="move-main"><div class="task-title">${esc(x.desc)}${x.recurringId ? " ↻" : ""}</div><div class="task-meta">${esc(x.category)} · pagó ${esc(you(x.paidBy))} · ${esc(friendly(x.date))}</div></div><span class="amount">${money(x.amount)}</span></li>`
+                ? `<li class="card move payment" data-exp="${esc(x.id)}"><div class="move-main"><div class="task-title">Pago de ${esc(memberName(x.paidBy))} a ${esc(memberName(x.paidTo))}${x.receiptIds?.length ? " 📎" : ""}</div><div class="task-meta">${esc(friendly(x.date))}</div></div><span class="amount">${money(x.amount)}</span></li>`
+                : `<li class="card move" data-exp="${esc(x.id)}"><span class="cat-ico" data-cat="${esc(x.category)}" aria-hidden="true">${catIcon(x.category)}</span><div class="move-main"><div class="task-title">${esc(x.desc)}${x.recurringId ? " ↻" : ""}${x.receiptIds?.length ? " 📎" : ""}</div><div class="task-meta">${esc(x.category)} · pagó ${esc(you(x.paidBy))} · ${esc(friendly(x.date))}</div></div><span class="amount">${money(x.amount)}</span></li>`
             )
             .join("")}</ul>`
         : `<p class="empty">No hay movimientos en ${monthLabel(month).toLowerCase()}.</p>`
@@ -226,6 +227,8 @@ function editExpense(x = null) {
       </div>
       ${x?.items?.length ? `<p class="small">Productos: ${esc(x.items.join(", "))}</p>` : ""}
       ${splitFields(x?.split)}
+      <label>Comprobantes</label>
+      <div id="receipts"></div>
       <div class="row">
         <button class="btn" type="submit">Guardar</button>
         ${x ? `<button class="btn danger" type="button" id="del">Eliminar</button>` : ""}
@@ -235,7 +238,8 @@ function editExpense(x = null) {
     (m) => {
       const form = m.querySelector("#ef");
       bindSplit(form);
-      m.querySelector("#del")?.addEventListener("click", (e) => confirmDelete(e.currentTarget, x.id, m));
+      const receipts = receiptField(m.querySelector("#receipts"), x?.receiptIds);
+      m.querySelector("#del")?.addEventListener("click", (e) => confirmDelete(e.currentTarget, x, m));
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const amount = Number(form.amount.value);
@@ -255,12 +259,16 @@ function editExpense(x = null) {
           shares: computeShares(amount, split, emails, data.settings),
         };
         if (x) item.id = x.id;
+        const btn = form.querySelector("button[type=submit]");
+        btn.disabled = true;
         try {
-          await store.save("expenses", item);
+          const id = await store.save("expenses", item);
+          if (receipts.changed) await store.save("expenses", { id, receiptIds: await receipts.commit(id) });
           m.close();
           toast(x ? "Gasto actualizado" : "Gasto cargado");
         } catch (err) {
           console.error(err);
+          btn.disabled = false;
           toast("No se pudo guardar. Probá de nuevo.");
         }
       });
@@ -268,13 +276,14 @@ function editExpense(x = null) {
   );
 }
 
-async function confirmDelete(btn, id, m, name = "expenses") {
+async function confirmDelete(btn, x, m) {
   if (!btn.dataset.sure) {
     btn.dataset.sure = "1";
     btn.textContent = "¿Seguro? Tocá de nuevo";
     return;
   }
-  await store.remove(name, id);
+  await removeReceipts(x.receiptIds);
+  await store.remove("expenses", x.id);
   m.close();
   toast("Eliminado");
 }
@@ -289,6 +298,8 @@ function settle(owe) {
         <label>Monto ($)<input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required value="${owe.amount}"></label>
         <label>Fecha<input name="date" type="date" required value="${todayStr()}"></label>
       </div>
+      <label>Comprobante de la transferencia (opcional)</label>
+      <div id="receipts"></div>
       <div class="row">
         <button class="btn" type="submit">Registrar pago</button>
         <button class="btn secondary" type="button" data-close>Cancelar</button>
@@ -296,9 +307,11 @@ function settle(owe) {
     </form>`,
     (m) => {
       const form = m.querySelector("#sf");
+      const receipts = receiptField(m.querySelector("#receipts"));
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
-        await store.save("expenses", {
+        form.querySelector("button[type=submit]").disabled = true;
+        const id = await store.save("expenses", {
           kind: "payment",
           desc: "Pago",
           amount: Number(form.amount.value),
@@ -307,6 +320,7 @@ function settle(owe) {
           paidBy: owe.from,
           paidTo: owe.to,
         });
+        if (receipts.changed) await store.save("expenses", { id, receiptIds: await receipts.commit(id) });
         m.close();
         toast("Pago registrado");
       });
@@ -319,12 +333,16 @@ function showPayment(x) {
     `<div class="sheet">
       <h2>Pago de ${esc(memberName(x.paidBy))} a ${esc(memberName(x.paidTo))}</h2>
       <p>${money(x.amount)} · ${esc(friendly(x.date))}</p>
+      ${(x.receiptIds || []).map((id) => `<button class="receipt" data-open="${esc(id)}">📎 Ver comprobante</button>`).join("")}
       <div class="row">
         <button class="btn danger" id="del">Eliminar</button>
         <button class="btn secondary" data-close>Cerrar</button>
       </div>
     </div>`,
-    (m) => m.querySelector("#del").addEventListener("click", (e) => confirmDelete(e.currentTarget, x.id, m))
+    (m) => {
+      m.querySelector("#del").addEventListener("click", (e) => confirmDelete(e.currentTarget, x, m));
+      m.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => showReceipt(b.dataset.open)));
+    }
   );
 }
 

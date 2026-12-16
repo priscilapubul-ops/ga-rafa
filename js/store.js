@@ -162,6 +162,12 @@ function firebaseStore() {
       await fs.deleteDoc(fs.doc(db, name, id));
     },
 
+    async load(name, id) {
+      await ready;
+      const d = await fs.getDoc(fs.doc(db, name, id));
+      return d.exists() ? { id: d.id, ...d.data() } : null;
+    },
+
     // Un documento suelto, por ejemplo "settings/main".
     subscribeDoc(path, cb) {
       let unsub = () => {};
@@ -297,6 +303,11 @@ function demoStore() {
       const data = load();
       delete data[name]?.[id];
       save(data);
+    },
+
+    async load(name, id) {
+      const x = load()[name]?.[id];
+      return x ? { id, ...x } : null;
     },
 
     subscribeDoc(path, cb) {
