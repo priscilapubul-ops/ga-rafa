@@ -195,7 +195,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .tabbar {
   position: fixed; left: 16px; right: 16px; bottom: calc(14px + var(--safe-bottom)); z-index: 5;
   max-width: 520px; margin: 0 auto;
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
   background: var(--card); border-radius: 26px; padding: 6px; box-shadow: 0 10px 30px rgba(120, 90, 60, .16);
 }
 .tabbar a {
@@ -293,3 +293,16 @@ dialog .wide, .sheet .wide { margin: 0; }
 .delta.up { background: var(--late-soft); color: var(--late); }
 .delta.down { background: var(--brand-soft); color: var(--brand); }
 .delta.new { background: var(--today-soft); color: var(--today); }
+/* lista de compras */
+.page-title { font-size: 1.5rem; margin-top: 10px; }
+.add-item { display: flex; gap: 8px; margin: 6px 0 4px; }
+.add-item input { background: var(--card); border-color: transparent; box-shadow: var(--shadow); }
+.add-item .btn { font-size: 1.4rem; padding: 0 18px; }
+.shop-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 8px 0; }
+.shop-item .check { order: 0; }
+.shop-item.got { box-shadow: none; background: transparent; border: 2px dashed var(--line); }
+.shop-item.got .task-title { text-decoration: line-through; color: var(--muted); }
+.icon-btn { flex: none; border: 0; background: transparent; color: var(--muted); font-size: 1rem; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; }
+.icon-btn:hover { background: var(--bg); }
+.wide-btn { width: 100%; margin-top: 10px; }
+.spacer { height: 70px; }

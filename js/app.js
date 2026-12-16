@@ -5,6 +5,7 @@ import { todayStr, friendly, daysBetween } from "./dates.js";
 import { describe } from "./recurrence.js";
 import { esc, toast, openModal, catIcon, catLabel, catOption } from "./ui.js";
 import { parseTasks, promptForClaude } from "./importer.js";
+import { viewCompras, shopping } from "./shopping.js";
 import { calendarEnabled, isConnected, initCalendar, requestToken, syncTask, deleteEvent, disconnect } from "./calendar.js";
 import { viewGastos as renderGastos, data as money, splitSettingsCard, bindSplitSettings } from "./expenses.js";
 
@@ -556,7 +557,7 @@ function reviewImport(text) {
 }
 
 // ---------- navegación ----------
-const routes = { hoy: viewHoy, tareas: viewTareas, gastos: viewGastos, config: viewConfig };
+const routes = { hoy: viewHoy, tareas: viewTareas, compras: () => viewCompras($view), gastos: viewGastos, config: viewConfig };
 
 function render() {
   if (!store.user) return viewLogin();
@@ -581,6 +582,7 @@ store.onUser((user, error) => {
     store.subscribeTasks((list) => { tasks = list; refresh(); }),
     store.subscribe("expenses", (list) => { money.expenses = list; refresh(); }),
     store.subscribe("recurring", (list) => { money.recurring = list; refresh(); }),
+    store.subscribe("shopping", (list) => { shopping.items = list; refresh(); }),
     store.subscribeDoc("settings/main", (doc) => { money.settings = doc; refresh(); }),
     store.subscribeDoc("settings/members", (doc) => {
       if (demoMode || !doc?.list) return;

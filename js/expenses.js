@@ -224,6 +224,7 @@ function editExpense(x = null) {
         <label>Categoría<select name="category">${categoryOptions(x?.category || expenseCategories[0])}</select></label>
         <label>Pagó<select name="paidBy">${memberOptions(x?.paidBy || store.user.email)}</select></label>
       </div>
+      ${x?.items?.length ? `<p class="small">Productos: ${esc(x.items.join(", "))}</p>` : ""}
       ${splitFields(x?.split)}
       <div class="row">
         <button class="btn" type="submit">Guardar</button>
