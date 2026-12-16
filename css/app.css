@@ -18,6 +18,7 @@
   --late-soft: #ffe7e2;
   --today: #d98a1f;
   --today-soft: #fff0d6;
+  --prev-bar: #e2cdb5;
   --shadow: 0 6px 20px rgba(120, 90, 60, .08), 0 1px 3px rgba(120, 90, 60, .06);
   --radius: 22px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -52,6 +53,7 @@
     --late-soft: #45292a;
     --today: #f4b65a;
     --today-soft: #42351f;
+    --prev-bar: #5a5262;
     --shadow: 0 6px 20px rgba(0, 0, 0, .25);
     --c-hogar: #4a3c2a; --c-auto: #2c3a52; --c-basicas: #3a3352; --c-perros: #4d3530;
     --c-bebe: #4c3140; --c-servicios: #4a4426; --c-super: #2b4430; --c-salud: #27424a;
@@ -277,3 +279,17 @@ label.inline select { width: auto; }
 .msg.err { color: var(--late); }
 .msg.warn { color: var(--today); }
 dialog .wide, .sheet .wide { margin: 0; }
+/* comparación mensual */
+.legend { display: flex; gap: 14px; font-size: .8rem; color: var(--muted); font-weight: 700; margin: 4px 0 8px; }
+.legend i { display: inline-block; width: 12px; height: 8px; border-radius: 4px; margin-right: 5px; }
+.legend .cur { background: var(--brand); }
+.legend .prev { background: var(--prev-bar); }
+.cmp-row { margin: 10px 0; }
+.cmp-head { display: flex; justify-content: space-between; gap: 8px; font-size: .9rem; margin-bottom: 4px; }
+.cmp-row .bar { display: block; height: 9px; margin: 3px 0; }
+.cmp-row .bar.prev { height: 6px; }
+.cmp-row .bar.prev i { background: var(--prev-bar); }
+.delta { font-size: .72rem; font-weight: 800; padding: 1px 7px; border-radius: 99px; background: var(--bg); color: var(--muted); white-space: nowrap; }
+.delta.up { background: var(--late-soft); color: var(--late); }
+.delta.down { background: var(--brand-soft); color: var(--brand); }
+.delta.new { background: var(--today-soft); color: var(--today); }

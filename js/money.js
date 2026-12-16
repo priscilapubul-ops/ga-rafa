@@ -89,3 +89,19 @@ export function pendingRecurring(recurring, expenses, month) {
 
 const fmt = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
 export const money = (n) => fmt.format(n || 0);
+
+// Compara dos resúmenes mensuales por categoría.
+// Devuelve { rows: [{ category, current, previous, change }], totalChange }
+// change: variación en % (null si el mes anterior no tuvo gastos en esa categoría).
+export function compareMonths(current, previous) {
+  const cats = new Set([...Object.keys(current.byCategory), ...Object.keys(previous.byCategory)]);
+  const pct = (a, b) => (b > 0 ? Math.round(((a - b) / b) * 100) : null);
+  const rows = [...cats]
+    .map((category) => {
+      const c = current.byCategory[category] || 0;
+      const p = previous.byCategory[category] || 0;
+      return { category, current: c, previous: p, change: pct(c, p) };
+    })
+    .sort((a, b) => b.current - a.current || b.previous - a.previous);
+  return { rows, totalChange: pct(current.total, previous.total) };
+}

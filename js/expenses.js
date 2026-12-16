@@ -3,7 +3,7 @@ import { store } from "./store.js";
 import { expenseCategories } from "./config.js";
 import { members, emails, memberName } from "./members.js";
 import { todayStr, friendly } from "./dates.js";
-import { computeShares, balances, whoOwes, monthSummary, pendingRecurring, percentages, money } from "./money.js";
+import { computeShares, balances, whoOwes, monthSummary, pendingRecurring, percentages, money, compareMonths } from "./money.js";
 import { esc, toast, openModal, catIcon, catLabel, catOption } from "./ui.js";
 
 const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
@@ -47,7 +47,14 @@ export function viewGastos($view, rerender) {
   const moves = data.expenses
     .filter((x) => x.month === month || x.date?.startsWith(month))
     .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
-  const maxCat = Math.max(1, ...Object.values(sum.byCategory));
+  const prevMonth = shiftMonth(month, -1);
+  const prev = monthSummary(data.expenses, prevMonth, emails);
+  const cmp = compareMonths(sum, prev);
+  const maxCat = Math.max(1, ...cmp.rows.flatMap((r) => [r.current, r.previous]));
+  const changeChip = (ch, cur) =>
+    ch === null
+      ? cur > 0 ? `<span class="delta new">nuevo</span>` : ""
+      : `<span class="delta ${ch > 0 ? "up" : ch < 0 ? "down" : ""}">${ch > 0 ? "▲" : ch < 0 ? "▼" : "="} ${Math.abs(ch)}%</span>`;
 
   $view.innerHTML = `
     <div class="card balance">
@@ -81,13 +88,21 @@ export function viewGastos($view, rerender) {
 
     <h2>Resumen del mes</h2>
     <div class="card">
-      <div class="total">${money(sum.total)} <small>en ${sum.count} gasto${sum.count === 1 ? "" : "s"}</small></div>
-      ${Object.entries(sum.byCategory)
-        .sort((a, b) => b[1] - a[1])
-        .map(
-          ([c, v]) => `<div class="bar-row"><span>${catLabel(c)}</span><span class="bar"><i style="width:${(v / maxCat) * 100}%"></i></span><span>${money(v)}</span></div>`
-        )
-        .join("")}
+      <div class="total">${money(sum.total)} <small>en ${sum.count} gasto${sum.count === 1 ? "" : "s"}</small> ${prev.total ? changeChip(cmp.totalChange, sum.total) : ""}</div>
+      ${
+        cmp.rows.length
+          ? `<div class="legend"><span><i class="cur"></i>${monthLabel(month).split(" ")[0]}</span><span><i class="prev"></i>${monthLabel(prevMonth).split(" ")[0]}</span></div>
+             ${cmp.rows
+               .map(
+                 (r) => `<div class="cmp-row">
+                   <div class="cmp-head"><span>${catLabel(r.category)}</span><span><strong>${money(r.current)}</strong> ${changeChip(r.change, r.current)}</span></div>
+                   <span class="bar"><i style="width:${(r.current / maxCat) * 100}%"></i></span>
+                   <span class="bar prev" title="${esc(monthLabel(prevMonth))}: ${money(r.previous)}"><i style="width:${(r.previous / maxCat) * 100}%"></i></span>
+                 </div>`
+               )
+               .join("")}`
+          : ""
+      }
       ${
         sum.count
           ? `<p class="small">${members

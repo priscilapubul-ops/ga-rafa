@@ -53,3 +53,12 @@ test("gastos fijos pendientes del mes", () => {
   const ex = [{ recurringId: "luz", month: "2026-12" }, { recurringId: "gas", month: "2026-11" }];
   assert.deepEqual(pendingRecurring(rec, ex, "2026-12").map((r) => r.id), ["gas"]);
 });
+
+import { compareMonths } from "../js/money.js";
+test("comparación con el mes anterior", () => {
+  const cur = { total: 150, byCategory: { Perros: 100, Auto: 50 } };
+  const prev = { total: 100, byCategory: { Perros: 80, Salud: 20 } };
+  const r = compareMonths(cur, prev);
+  assert.equal(r.totalChange, 50);
+  assert.deepEqual(r.rows.map((x) => [x.category, x.change]), [["Perros", 25], ["Auto", null], ["Salud", -100]]);
+});
