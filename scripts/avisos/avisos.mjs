@@ -26,7 +26,7 @@ if (!force && !shouldSend(now, digestHour, settings.lastDigestDate)) {
 }
 
 const members = (await db.doc("settings/members").get()).data()?.list || [];
-const tasks = (await db.collection("tasks").get()).docs.map((d) => d.data());
+const tasks = (await db.collection("tasks").get()).docs.map((d) => ({ id: d.id, ...d.data() }));
 const tokens = (await db.collection("pushTokens").get()).docs.map((d) => ({ ref: d.ref, ...d.data() }));
 const digests = buildDigests(tasks, members, now.today);
 
@@ -37,7 +37,7 @@ for (const t of tokens) {
   try {
     await getMessaging().send({
       token: t.token,
-      data: { title: d.title, body: d.body, url: APP_URL },
+      data: { title: d.title, body: d.body, url: APP_URL, taskIds: d.taskIds.join(",") },
       webpush: { headers: { Urgency: "high", TTL: "43200" } },
     });
     sent++;

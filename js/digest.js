@@ -20,6 +20,7 @@ export function buildDigests(tasks, members, today) {
         : `Tenés ${late.length} tarea${late.length === 1 ? "" : "s"} vencida${late.length === 1 ? "" : "s"}`,
       body: parts.join(" "),
       count: n,
+      taskIds: mine.map((t) => t.id).filter(Boolean),
     };
   }
   return out;

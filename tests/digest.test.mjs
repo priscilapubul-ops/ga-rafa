@@ -6,7 +6,7 @@ const members = [{ email: "a@x.com" }, { email: "b@x.com" }];
 
 test("cada uno recibe sus tareas y las sin asignar", () => {
   const tasks = [
-    { title: "ABL", dueDate: "2026-12-15" },
+    { id: "t1", title: "ABL", dueDate: "2026-12-15" },
     { title: "Antipulgas", dueDate: "2026-12-10", assignee: "a@x.com" },
     { title: "Service", dueDate: "2026-12-15", assignee: "b@x.com" },
     { title: "Futuro", dueDate: "2026-12-20", assignee: "a@x.com" },
@@ -16,6 +16,7 @@ test("cada uno recibe sus tareas y las sin asignar", () => {
   assert.equal(d["a@x.com"].title, "Hoy tenés 1 tarea y 1 vencida");
   assert.equal(d["a@x.com"].body, "Hoy: ABL. Vencidas: Antipulgas.");
   assert.equal(d["b@x.com"].title, "Hoy tenés 2 tareas");
+  assert.deepEqual(d["a@x.com"].taskIds, ["t1"]);
 });
 
 test("sin nada pendiente no se manda nada", () => {
